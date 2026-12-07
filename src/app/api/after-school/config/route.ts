@@ -1,6 +1,6 @@
 import { api, body, sameOrigin } from "@/lib/after-school/http";
 import { actor } from "@/lib/after-school/auth";
-import { prisma } from "@/lib/prisma";
+import { getAfterSchoolConfig } from "@/lib/after-school/config";
 import { configSchema } from "@/lib/after-school/validation";
 import { readiness, saveConfig } from "@/lib/after-school/settings";
 export const dynamic = "force-dynamic";
@@ -8,9 +8,7 @@ export async function GET() {
   return api(async () => {
     const user = await actor();
     return {
-      config: await prisma.afterSchoolConfig.findUnique({
-        where: { key: "school" },
-      }),
+      config: await getAfterSchoolConfig(),
       readiness: readiness(),
       isAdmin: user.isAdmin,
     };

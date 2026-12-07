@@ -6,6 +6,7 @@ type Config = {
   sheetTitle: string;
   schoolYearStart: number;
   enabled: boolean;
+  traceBack: boolean;
   version: number;
 };
 type Preview = {
@@ -17,7 +18,7 @@ type Preview = {
   warnings: string[];
   skipped: boolean;
   reason: string | null;
-  rows: unknown[];
+  rows: { studentId: string }[];
 };
 type Status = {
   date: string;
@@ -104,7 +105,7 @@ export function AfterSchoolPanel({
             className="text-caption mt-1"
             style={{ color: "var(--color-ink-500)" }}
           >
-            前一個工作日 16:00 整理（星期一於星期五） · 當日06:00重讀名單及補留更新 · 當日07:00 刊登 · 08:15 首次提醒 · 星期一 14:00／二至五
+            前一個工作日 16:00 整理（星期一於星期五） · 當日06:00重讀名單 · 當日07:00 刊登 · 08:15 首次提醒 · 星期一 14:00／二至五
             15:45 再推送
           </p>
         </div>
@@ -123,6 +124,7 @@ export function AfterSchoolPanel({
         　| Google來源：{ready.source ? "已配置" : "未配置"}　| 裝置推送：
         {ready.push ? "已配置" : "未配置"}　| 排程密鑰：
         {ready.scheduler ? "已配置" : "未配置"}
+        　| 補留追溯：{config?.traceBack ? "已啟用" : "已關閉（只用當日名單）"}
       </p>
       {open && (
         <>
@@ -131,7 +133,7 @@ export function AfterSchoolPanel({
               <h3 className="font-semibold">手動預覽及執行</h3>
               <p className="text-caption">
                 從同一份來源重新讀取；相同日期更新原有公告及活動。推送仍依設定時間執行，已送出或結果不明的推送不重送。
-                每日06:00完整重讀當日名單，補入前一工作日16:00後新增的當日記錄，並把本學年之前仍未勾選出席的記錄累積加入補留；成功後固定該輪補留名單。完成補留後請勾選原記錄的出席欄，下一輪06:00即停止帶入該筆記錄；如有多筆欠留須逐筆完成，系統不會改寫原表。
+                每日06:00完整重讀當日名單。補留追溯預設關閉，只按同事填寫的當日日期生成；啟用後才會加入本學年之前未勾選出席的記錄，並於成功整理後固定該輪補留名單。關閉追溯後，下次整理會重新使用當日名單。
               </p>
               <label className="block text-sm">
                 日期（香港時間）
@@ -210,7 +212,7 @@ export function AfterSchoolPanel({
                     {preview.title || preview.reason}
                   </h4>
                   <p className="text-xs mt-1">
-                    有效配對：{preview.rows.length} 人；公告設定當日07:00刊登
+                    有效配對：{new Set(preview.rows.map((row) => row.studentId)).size} 人；公告設定當日07:00刊登
                   </p>
                   {preview.errors.length > 0 && (
                     <ul className="text-red-700 text-sm list-disc pl-5">
@@ -222,7 +224,7 @@ export function AfterSchoolPanel({
                   {!!preview.warnings?.length && (
                     <div className="mt-3 rounded border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">
                       <p className="font-semibold">
-                        活動時間重疊（已預設接受，課後班優先）
+                        活動時間重疊（繼續生成名單）
                       </p>
                       <ul className="list-disc pl-5">
                         {preview.warnings.map((warning, i) => (
@@ -231,7 +233,7 @@ export function AfterSchoolPanel({
                       </ul>
 
                       <p className="text-xs mt-2">
-                        系統會繼續整理及刊登，並按原定時間提醒；衝突內容保留於「活動／錯誤」，其他活動不會自動取消。
+                        系統會繼續整理及刊登，並按原定時間提醒。與課外活動重疊時課後班優先；兩類課後班重疊時，請由老師協調出席安排。
                       </p>
                     </div>
                   )}
@@ -258,6 +260,7 @@ export function AfterSchoolPanel({
                       sheetTitle: String(f.get("sheetTitle")),
                       schoolYearStart: Number(f.get("year")),
                       enabled: f.get("enabled") === "on",
+                      traceBack: f.get("traceBack") === "on",
                       authorizeAutoApproval: f.get("authorization") === "on",
                       expectedVersion: config?.version || 0,
                     }),
@@ -315,6 +318,17 @@ export function AfterSchoolPanel({
                   />
                 </label>
               </div>
+              <label className="block text-sm">
+                <input
+                  type="checkbox"
+                  name="traceBack"
+                  defaultChecked={config?.traceBack ?? false}
+                />{" "}
+                追溯之前未出席的補留名單
+              </label>
+              <p className="text-caption">
+                預設關閉，只使用當日名單。啟用後，早上06:00會把本學年之前未勾選出席的記錄加入補留。
+              </p>
               <label className="block text-sm">
                 <input
                   type="checkbox"

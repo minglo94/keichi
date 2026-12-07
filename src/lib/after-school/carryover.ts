@@ -18,8 +18,8 @@ export function missedAttendance(values:unknown[][],date:string,year:number) {
 export function mergeMakeup(base:Participant[],missed:Participant[],from:string) {
   const rows:MakeupParticipant[]=base.map(r=>({...r}));const errors:string[]=[];
   for(const r of missed){
-    const existing=rows.find(x=>x.className===r.className&&x.number===r.number);
-    if(existing){if(existing.type!==r.type)errors.push(`${r.className} #${r.number} 補留與當日課後班類型不同，請先處理`);else existing.makeupFrom=existing.makeupFrom && existing.makeupFrom<from ? existing.makeupFrom : from;}
+    const existing=rows.find(x=>x.className===r.className&&x.number===r.number&&x.type===r.type);
+    if(existing){existing.makeupFrom=existing.makeupFrom && existing.makeupFrom<from ? existing.makeupFrom : from;}
     else rows.push({...r,makeupFrom:from});
   }
   if(rows.length>1000)errors.push("合併補留後超過1000人，請由管理員處理");

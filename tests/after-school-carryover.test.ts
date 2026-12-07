@@ -9,9 +9,10 @@ test('attendance column must exist and invalid checkbox data blocks rather than 
  assert.ok(missedAttendance([['班別','學號','日期','類型']], '2026-10-26',2026).errors.length);
  assert.ok(missedAttendance([header,['1A',8,'26/10','功課班','unknown']], '2026-10-26',2026).errors.length);
 });
-test('merge deduplicates students, records original day and rejects different class types',()=>{
+test('merge deduplicates each group and retains different class types for an advisory warning',()=>{
  const row={className:'1A',number:'08',type:'TOOL_UP' as const};
  assert.equal(mergeMakeup([row],[row],'2026-10-26').rows.length,1);
  assert.equal(mergeMakeup([],[row],'2026-10-26').rows[0].makeupFrom,'2026-10-26');
- assert.ok(mergeMakeup([{...row,type:'POSITIVE'}],[row],'2026-10-26').errors.length);
+ const merged=mergeMakeup([{...row,type:'POSITIVE'}],[row],'2026-10-26');
+ assert.equal(merged.errors.length,0);assert.equal(merged.rows.length,2);
 });

@@ -16,12 +16,12 @@ import { resolveParticipants } from "./policy";
 import { readSource } from "./source";
 import { withLease, approverAllowed } from "./repository";
 import { AfterSchoolError } from "./http";
-import { conflictNote } from "./conflicts";
+import { afterSchoolOverlapWarnings, conflictNote } from "./conflicts";
+import { getAfterSchoolConfig } from "./config";
+import { reminderGroups } from "./reminders";
 export type Reader = typeof readSource;
 export async function previewDay(date: string, reader: Reader = readSource, now = new Date()) {
-  const config = await prisma.afterSchoolConfig.findUnique({
-    where: { key: "school" },
-  });
+  const config = await getAfterSchoolConfig();
   if (!config) throw new AfterSchoolError(503, "請先設定課後班來源");
   const s = scheduleFor(date);
   const holiday = await prisma.nonTeachingPeriod.findFirst({
@@ -49,7 +49,7 @@ export async function previewDay(date: string, reader: Reader = readSource, now 
     };
   const values = await reader(config);
   const parsed = parseRows(values, date, config.schoolYearStart);
-  const attendanceChecked = date === hkYmd(now) && now >= instant(date, "06:00");
+  const attendanceChecked = config.traceBack && date === hkYmd(now) && now >= instant(date, "06:00");
   let sourceRows: MakeupParticipant[] = parsed.rows;
   if (attendanceChecked) {
     const prior = await prisma.afterSchoolRun.findUnique({where:{date},select:{automaticPreparedAt:true,participants:true}});
@@ -88,7 +88,7 @@ export async function previewDay(date: string, reader: Reader = readSource, now 
     })),
   );
   const errors = [...parsed.errors, ...resolved.errors];
-  const warnings: string[] = [];
+  const warnings = afterSchoolOverlapWarnings(resolved.rows);
   const conflicts: {
     studentId: string;
     activityId: string;
@@ -409,12 +409,10 @@ export async function prepareDay(
           where: { runDate: date, studentId: { notIn: ids } },
           data: { status: "CANCELLED" },
         });
-        for (const row of p.rows) {
+        for (const reminder of reminderGroups(date, p.rows)) {
           for (const stage of ["MORNING", "AFTERNOON"]) {
             const payload = {
-              title: `課後班提醒：${TYPES[row.type].title}`,
-              body: `${row.className} #${row.number}　${date} ${schedule!.start}–${schedule!.end} · ${TYPES[row.type].location}`,
-              link: "/student/activities",
+              ...reminder.payload,
               tag: `after-school:${date}:${stage}`,
             };
             const prior = await tx.afterSchoolReminder.findUnique({
@@ -422,7 +420,7 @@ export async function prepareDay(
                 runDate_stage_studentId: {
                   runDate: date,
                   stage,
-                  studentId: row.studentId,
+                  studentId: reminder.studentId,
                 },
               },
             });
@@ -430,7 +428,7 @@ export async function prepareDay(
               await tx.afterSchoolReminder.update({
                 where: { id: prior.id },
                 data: {
-                  groupType: row.type,
+                  groupType: reminder.groupType,
                   payload,
                   status: prior.notificationId ? "NOTIFIED" : "PENDING",
                 },
@@ -440,8 +438,8 @@ export async function prepareDay(
                 data: {
                   runDate: date,
                   stage,
-                  studentId: row.studentId,
-                  groupType: row.type,
+                  studentId: reminder.studentId,
+                  groupType: reminder.groupType,
                   payload,
                 },
               });
