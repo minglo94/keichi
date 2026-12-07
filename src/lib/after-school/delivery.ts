@@ -200,11 +200,11 @@ export async function deliverDay(
               where: { id: attempt.id },
               data: { status: "ACCEPTED", statusCode: 201 },
             });
-            const group = run.groups.find((g) => g.type === reminder.groupType);
-            if (group)
+            const groups = run.groups.filter((g) => reminder.groupType === "MULTIPLE" || g.type === reminder.groupType);
+            if (groups.length)
               await prisma.activityAssignment.updateMany({
                 where: {
-                  activityId: group.activityId,
+                  activityId: { in: groups.map((group) => group.activityId) },
                   studentId: reminder.studentId,
                 },
                 data: { alertSent: true, alertedAt: clock() },

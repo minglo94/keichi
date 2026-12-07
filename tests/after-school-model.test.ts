@@ -67,20 +67,17 @@ test("dates use school year and serial and never assume m/d", () => {
   assert.equal(r.rows[0]?.number, "15");
   assert.equal(r.errors.length, 0);
 });
-test("incomplete records, unknown type and two groups block run", () => {
-  assert.ok(
-    parseRows(
+test("incomplete records and unknown types block, while both groups are retained", () => {
+  assert.ok(parseRows(
       [headers, ["1A", 8, "", "2026-10-26", "unknown"]],
       "2026-10-26",
       2026,
-    ).errors.length,
-  );
+    ).errors.length);
   assert.ok(
     parseRows([headers, ["1A", 8, "", null, "正向班"]], "2026-10-26", 2026)
       .errors.length,
   );
-  assert.ok(
-    parseRows(
+  const overlapping = parseRows(
       [
         headers,
         ["1A", 8, "", "2026-10-26", "正向班"],
@@ -88,8 +85,9 @@ test("incomplete records, unknown type and two groups block run", () => {
       ],
       "2026-10-26",
       2026,
-    ).errors.length,
-  );
+    );
+  assert.deepEqual(overlapping.errors, []);
+  assert.equal(overlapping.rows.length, 2);
 });
 test("first reminder is 08:15, stages do not overlap or catch up after start", () => {
   assert.deepEqual(

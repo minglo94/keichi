@@ -31,12 +31,14 @@ export function resolveParticipants(
       );
       continue;
     }
-    if (out.some((r) => r.studentId === hits[0].studentId)) {
+    if (out.some((r) => r.studentId === hits[0].studentId &&
+      (r.className !== row.className || r.number !== row.number))) {
       errors.push(
         `${row.className} #${row.number} 同一學生配對至多個來源身分，請先修正名冊`,
       );
       continue;
     }
+    if (out.some((r) => r.studentId === hits[0].studentId && r.type === row.type)) continue;
     out.push({ ...row, studentId: hits[0].studentId });
   }
   return { rows: out, errors };

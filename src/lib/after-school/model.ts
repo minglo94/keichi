@@ -103,7 +103,6 @@ export function parseRows(values: unknown[][], date: string, year: number) {
   if (["班別", "學號", "日期", "類型"].some((n) => col(n) < 0))
     return { rows, errors: ["缺少班別、學號、日期或類型表頭"] };
   const seen = new Set<string>();
-  const groups = new Map<string, GroupType>();
   values.slice(1).forEach((r, i) => {
     const get = (n: string) => r[col(n)];
     if (
@@ -126,11 +125,6 @@ export function parseRows(values: unknown[][], date: string, year: number) {
       return;
     }
     const key = `${className}#${number}`;
-    if (groups.has(key) && groups.get(key) !== type) {
-      errors.push(`${className} #${number} 同時出現於兩類課後班`);
-      return;
-    }
-    groups.set(key, type);
     if (!seen.has(`${type}:${key}`)) {
       rows.push({ className, number, type });
       seen.add(`${type}:${key}`);

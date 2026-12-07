@@ -19,6 +19,7 @@ export const configSchema = z
     sheetTitle: z.string().trim().min(1).max(100),
     schoolYearStart: z.number().int().min(2020).max(2100),
     enabled: z.boolean(),
+    traceBack: z.boolean().optional(),
     authorizeAutoApproval: z.boolean(),
     expectedVersion: z.number().int().min(0),
   })
