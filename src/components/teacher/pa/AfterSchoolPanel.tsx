@@ -18,7 +18,7 @@ type Preview = {
   warnings: string[];
   skipped: boolean;
   reason: string | null;
-  rows: { studentId: string }[];
+  rows: { className: string; number: string }[];
 };
 type Status = {
   date: string;
@@ -212,7 +212,7 @@ export function AfterSchoolPanel({
                     {preview.title || preview.reason}
                   </h4>
                   <p className="text-xs mt-1">
-                    有效配對：{new Set(preview.rows.map((row) => row.studentId)).size} 人；公告設定當日07:00刊登
+                    有效配對：{new Set(preview.rows.map((row) => `${row.className}#${row.number}`)).size} 人；公告設定當日07:00刊登
                   </p>
                   {preview.errors.length > 0 && (
                     <ul className="text-red-700 text-sm list-disc pl-5">
