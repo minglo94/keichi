@@ -1,6 +1,7 @@
 {
   "name": "dazhi-production",
   "main": "release-worker.mjs",
+  "limits": { "cpu_ms": 5000 },
   "compatibility_date": "2026-11-01",
   "compatibility_flags": ["nodejs_compat"],
   "workers_dev": false,
